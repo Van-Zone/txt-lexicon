@@ -1,0 +1,15 @@
+# 运行与构建产物
+node_modules/
+*.log
+
+# 词库本体是用户内容，不进仓库
+data/
+词典/
+*.txt
+!test/fixtures/*.txt
+
+# 编辑器与系统杂项
+.vs/
+.vscode/
+.DS_Store
+Thumbs.db
