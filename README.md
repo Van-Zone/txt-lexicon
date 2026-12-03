@@ -1,22 +1,22 @@
-# VanBot.Lexicon
+# txt-lexicon
 
-手机词库（`.txt` 词库）引擎：把那类用固定语法写成的纯文本词库，解释成可跑在 [VanBot.Core](https://github.com/Van-Zone/VanBot.Core) 上的插件行为。
+手机 txt 词库引擎：把用固定语法写成的纯文本词库，解释成机器人可执行的行为。
 
-词库本身不是代码，是一份带触发词、条件、跳转和变量读写的文本。这个仓库负责把它读进来、跑起来、把状态存下去。
+词库不是代码，是带触发词、条件、跳转和变量读写的文本。这个仓库负责把它读进来、跑起来、把状态存下去。引擎本身不认任何平台：输入是一条消息，输出是要发的内容和对状态的改动，谁调它、发到哪儿由调用方决定。
 
 ## 结构
 
 ```
-lib/parser.js     词库解析：分段、触发词匹配、变量与表达式求值
+lib/parser.js     解析：分段、触发词匹配、变量与表达式求值
 lib/vm.js         执行器：一条消息进来后走判定、跳转、回复、改状态
 lib/store.js      持久化：$读/$写/$键列表 落到磁盘，按群/按人分开
 index.js          宿主插件：接框架事件、取词库、把结果发回去
 build.mjs         打包成单文件 plugin/txt_host.js
-plugin/txt_host.js  打包产物（框架只认 plugin/ts 下扁平的单文件）
+plugin/txt_host.js  打包产物
 test/             离线测试
 ```
 
-解析和执行是分开的：`parser` 只把文本理解成结构，不认识 QQ、不发消息；`vm` 拿着结构在虚拟上下文里跑，所有副作用都通过回调和 store 出去。所以词库逻辑可以完全离线跑测试，不需要连上框架。
+解析和执行是分开的：`parser` 只把文本理解成结构，不认识 QQ、不发消息；`vm` 拿着结构在虚拟上下文里跑，所有副作用都通过回调和 store 出去。所以词库逻辑能完全离线跑测试，不需要连任何框架。
 
 ## 覆盖的语法块
 
@@ -28,9 +28,18 @@ test/             离线测试
 node build.mjs
 ```
 
-出 `plugin/txt_host.js`。分发形态必须是单文件：框架的市场目录只扫 `plugin/ts` 下的扁平 `.js`，子目录不参与扫描，所以 `lib/` 在运行时是被打进去的，不是被 import 的。
+出 `plugin/txt_host.js`。分发形态是单文件：`lib/` 在运行时是被打进去的，不是被 import 的，因为框架的插件目录只扫扁平 `.js`。
 
-## 装进框架
+## 测试
+
+```
+node test/simulate.mjs <词库.txt>     离线把一份词库跑一遍
+node test/debug-one.mjs               单条消息调试
+```
+
+`simulate.mjs` 需要一个真实词库文件作输入，仓库里不带——词库是各自写的，把 `<词库.txt>` 指向你自己的那份即可。
+
+## 接到 VanBot.Core（可选）
 
 ```
 app/plugin/ts/txt_host.js     打包产物
@@ -45,17 +54,7 @@ app/txt_host/_config/     主人名单
 app/txt_host/_state/      群列表缓存等运行状态
 ```
 
-删掉这个插件对框架没有任何影响。
-
-## 测试
-
-```
-node test/simulate.mjs <词库.txt>     离线把一份词库跑一遍，不连框架
-node test/debug-one.mjs              单条消息调试
-node test/smoke-bundle.mjs           打包产物能否被框架激活/停用
-```
-
-`simulate.mjs` 需要一个真实词库文件作输入，仓库里不带——词库是各自写的，做法是把 `<词库.txt>` 指向你自己的那份。`smoke-bundle.mjs` 需要在 `app/plugin/ts/` 这种布局下跑，因为它 import 的是同目录的打包产物。
+`index.js` 和 `test/smoke-bundle.mjs` 依赖框架提供的插件上下文，只有在上面这个布局里才跑得起来；只用引擎的话忽略它们，直接拿 `lib/` 调。
 
 ## 范围
 
